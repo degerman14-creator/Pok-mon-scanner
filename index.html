@@ -86,6 +86,8 @@
     .check{width:17px;height:17px;border-radius:50%;background:#d6e8d8;color:#477452;display:grid;place-items:center;font-size:10px;font-weight:900;flex:0 0 auto;margin-top:0}
     .disclaimer{border-top:1px solid #e8e7df;margin-top:34px;padding-top:18px;display:flex;justify-content:space-between;gap:20px;color:#879087;font-size:11px;line-height:1.5}
     .disclaimer a{color:#55765d;text-decoration:none}.disclaimer a:hover{text-decoration:underline}
+    .official-link{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:10px 15px;border:1px solid #dfe4d8;border-radius:999px;color:#365541;background:#fff;text-decoration:none;font-size:12px;font-weight:700;transition:.15s}
+    .official-link:hover{background:#f1f7ef;border-color:#96b69a}
     .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#17231e;color:white;padding:12px 18px;border-radius:99px;font-size:13px;box-shadow:var(--shadow);transition:.2s;z-index:10}
     .toast.show{opacity:1;transform:translate(-50%,0)}
     .spin{width:16px;height:16px;border:2px solid #ffffff55;border-top-color:white;border-radius:50%;animation:spin .7s linear infinite}
@@ -146,20 +148,21 @@
         <section class="panel info-panel">
           <div class="info-title"><span aria-hidden="true">✳</span> Vad kontrollerar appen?</div>
           <ul class="check-list">
-            <li><span class="check">✓</span><span>Om namnet och kortnumret finns i den digitala katalogen.</span></li>
+            <li><span class="check">✓</span><span>Om namnet och kortnumret finns i appens sökkatalog.</span></li>
             <li><span class="check">✓</span><span>En referensbild att jämföra tryck, text och detaljer med.</span></li>
             <li><span class="check">✓</span><span>Om sökningen är exakt eller om något behöver dubbelkollas.</span></li>
           </ul>
-          <p class="hint">Det här är en katalogjämförelse, inte AI och inte ett säkert äkthetsbevis. En träff betyder att kortuppgifterna finns i katalogen, inte att just ditt exemplar är äkta.</p>
+          <p class="hint">Appen använder TCGdex för sökresultat och bilder. Om ett kort saknas här kan det ändå finnas i Pokémons officiella databas. En katalogträff bevisar inte att just ditt exemplar är äkta.</p>
         </section>
       </div>
     </div>
-    <footer class="disclaimer"><span>Kortbilder och kortuppgifter hämtas direkt från <a href="https://tcgdex.dev" target="_blank" rel="noreferrer">TCGdex</a>. Katalogen kräver ingen API-nyckel.</span><span>För dyra eller ovanliga kort: be en kunnig kortbutik kontrollera kortet också.</span></footer>
+    <footer class="disclaimer"><span>Appens sökdata och bilder hämtas från <a href="https://tcgdex.dev" target="_blank" rel="noreferrer">TCGdex</a>. <a href="https://www.pokemon.com/us/pokemon-tcg/pokemon-cards/" target="_blank" rel="noreferrer">Pokémon officiella kortdatabas ↗</a></span><span>Om Pokémon hittar kortet men appen inte gör det, betyder det att appens sökkatalog saknar posten — inte att kortet är falskt.</span></footer>
   </main>
   <div class="toast" id="toast" role="status"></div>
 
   <script>
     const API = 'https://api.tcgdex.net/v2/en';
+    const OFFICIAL_DATABASE = 'https://www.pokemon.com/us/pokemon-tcg/pokemon-cards/';
     const dropzone = document.querySelector('#dropzone');
     const photoInput = document.querySelector('#photoInput');
     const preview = document.querySelector('#preview');
@@ -208,13 +211,16 @@
         if (!response.ok) throw new Error('Katalogen svarade inte just nu.');
         let cards = await response.json();
         if (!Array.isArray(cards)) cards = [];
+        let numberMiss = false;
         if (number) {
           const normalized = normalizeNumber(number);
-          cards = cards.filter(card => normalizeNumber(card.localId || '') === normalized || `${card.localId || ''}`.toLowerCase() === number.toLowerCase());
+          const numberMatches = cards.filter(card => normalizeNumber(card.localId || '') === normalized || `${card.localId || ''}`.toLowerCase() === number.toLowerCase());
+          if (numberMatches.length) cards = numberMatches;
+          else numberMiss = true;
         }
         currentMatches = cards.slice(0, 8);
         if (!currentMatches.length) { renderNoMatch(Boolean(number)); return; }
-        renderMatches(currentMatches, Boolean(number));
+        renderMatches(currentMatches, Boolean(number), numberMiss);
       } catch (error) {
         results.innerHTML = `<div class="status error"><span class="status-mark">!</span><div><strong>Det gick inte att nå kortkatalogen</strong><p>${escapeHTML(error.message || 'Kontrollera internetanslutningen och försök igen.')}</p></div></div><p class="hint">Sökningen kräver internet. Ditt foto skickas inte till katalogen.</p>`;
       } finally { setLoading(false); }
@@ -224,16 +230,18 @@
       return /^\d+$/.test(firstPart) ? firstPart.replace(/^0+(?=\d)/, '') : firstPart;
     }
     function renderNoMatch(hadNumber) {
-      results.innerHTML = `<div class="status warning"><span class="status-mark">?</span><div><strong>Ingen träff${hadNumber ? ' på både namn och nummer' : ''}</strong><p>Det betyder inte automatiskt att kortet är falskt. Prova det engelska kortnamnet, kontrollera stavningen eller lämna numret tomt.</p></div></div><p class="hint">Katalogen innehåller officiellt listade kort, men vissa språk, promos och varianter kan saknas.</p>`;
+      results.innerHTML = `<div class="status warning"><span class="status-mark">?</span><div><strong>Ingen träff i vår sökkatalog</strong><p>Det betyder inte att kortet är falskt. Sök i Pokémon officiella kortdatabas för att kontrollera om det finns där.</p></div></div><p class="hint">Vår katalog kan sakna språk, promos eller varianter. ${hadNumber ? 'Kontrollera också att kortnumret är rätt.' : 'Prova gärna det engelska kortnamnet.'}</p><a class="official-link" href="${OFFICIAL_DATABASE}" target="_blank" rel="noreferrer">Öppna Pokémon TCG Card Database ↗</a>`;
     }
-    function renderMatches(cards, hadNumber) {
+    function renderMatches(cards, hadNumber, numberMiss = false) {
       const exact = cards.length === 1;
       const matched = cards.find(card => normalizeNumber(card.localId || '') === normalizeNumber(numberInput.value.trim())) || cards[0];
-      const summary = exact
-        ? `<div class="status"><span class="status-mark">✓</span><div><strong>Uppgifterna finns i katalogen</strong><p>En katalogträff hittades. Jämför ditt kort med referensbilden nedan — träffen bevisar inte att ditt exemplar är äkta.</p></div></div>`
-        : `<div class="status neutral"><span class="status-mark">i</span><div><strong>${cards.length} möjliga katalogträffar</strong><p>${hadNumber ? 'Välj det kort som stämmer bäst med numret och bilden.' : 'Lägg till kortnumret för att snäva in sökningen.'}</p></div></div>`;
+      const summary = numberMiss
+        ? `<div class="status warning"><span class="status-mark">!</span><div><strong>Namnet hittades, men numret skiljer sig</strong><p>Jag visar namnträffarna ändå. Kortnummer skrivs olika på olika kort och databaser, så jämför bilden innan du drar någon slutsats.</p></div></div>`
+        : exact
+          ? `<div class="status"><span class="status-mark">✓</span><div><strong>Uppgifterna finns i katalogen</strong><p>En katalogträff hittades. Jämför ditt kort med referensbilden nedan — träffen bevisar inte att ditt exemplar är äkta.</p></div></div>`
+          : `<div class="status neutral"><span class="status-mark">i</span><div><strong>${cards.length} möjliga katalogträffar</strong><p>${hadNumber ? 'Välj det kort som stämmer bäst med numret och bilden.' : 'Lägg till kortnumret för att snäva in sökningen.'}</p></div></div>`;
       const selectable = cards.length > 1 ? `<div class="mini-label">Välj rätt referenskort</div><div class="matches">${cards.map(card => `<button class="match-row${card.id===matched.id?' selected':''}" type="button" data-id="${escapeHTML(card.id)}"><img src="${escapeHTML(imageUrl(card.image))}" alt="" loading="lazy"><span><strong>${escapeHTML(card.name)}</strong><small>${escapeHTML(card.id)} · #${escapeHTML(card.localId)}</small></span></button>`).join('')}</div>` : '';
-      results.innerHTML = summary + `<div id="selectedCard">${cardDetails(matched)}</div>${selectable}<p class="hint">Katalogens referensbild är en digital jämförelsebild. Färg och glans kan se annorlunda ut på din skärm.</p>`;
+      results.innerHTML = summary + `<div id="selectedCard">${cardDetails(matched)}</div>${selectable}<p class="hint">Jämför gärna med <a href="${OFFICIAL_DATABASE}" target="_blank" rel="noreferrer">Pokémon officiella kortdatabas</a>. En katalogträff är inte ett äkthetsbevis.</p>`;
       results.querySelectorAll('.match-row').forEach(button => button.addEventListener('click', () => selectCard(button.dataset.id)));
     }
     function cardDetails(card) {
