@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6ca52">
+  <title>Kortkollen — Pokémonkort på koll</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+    :root{--ink:#17231e;--muted:#66736c;--paper:#fbfaf4;--green:#c9e6d3;--green-dark:#315943;--yellow:#f6ca52;--line:#e6e5dc;--white:#fff;--red:#c8624e;--shadow:0 16px 42px #20342612}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;min-height:100vh}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    .topbar{height:76px;padding:0 clamp(20px,5vw,76px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e7e5db;background:#fbfaf4eF;position:sticky;top:0;z-index:5;backdrop-filter:blur(16px)}
+    .brand{display:flex;align-items:center;gap:11px;font:700 19px 'Space Grotesk',sans-serif;letter-spacing:-.6px}
+    .brand-mark{width:37px;height:37px;border:2px solid var(--ink);background:var(--yellow);border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden}
+    .brand-mark:before{content:"";position:absolute;left:0;right:0;top:16px;border-top:2px solid var(--ink)}
+    .brand-mark:after{content:"";width:9px;height:9px;border:2px solid var(--ink);background:var(--paper);border-radius:50%;z-index:1}
+    .top-note{display:flex;align-items:center;gap:8px;color:#53645a;font-size:13px;font-weight:600}
+    .live-dot{width:8px;height:8px;border-radius:50%;background:#42a66c;box-shadow:0 0 0 4px #42a66c20}
+    main{max-width:1180px;margin:0 auto;padding:54px 24px 70px}
+    .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:32px}
+    .eyebrow{display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:1.55px;font-size:11px;font-weight:800;color:#588067;margin-bottom:13px}
+    .eyebrow span{width:22px;border-top:2px solid #72a27c}
+    h1{font:700 clamp(38px,6vw,65px)/.98 'Space Grotesk',sans-serif;letter-spacing:-3.3px;margin:0;max-width:690px}
+    h1 em{font-style:normal;color:#59836a}
+    .hero-copy{max-width:410px;font-size:15px;line-height:1.65;color:var(--muted);margin:18px 0 0}
+    .hero-stamp{flex:0 0 auto;width:126px;height:126px;border:1px solid #dfdac4;border-radius:50%;display:grid;place-items:center;transform:rotate(8deg);color:#72725e;font-size:12px;font-weight:800;text-align:center;line-height:1.45;background:#f8f2d9}
+    .hero-stamp b{display:block;font:700 29px 'Space Grotesk';color:var(--ink)}
+    .layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:22px;align-items:start}
+    .panel{background:var(--white);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}
+    .scan-panel{padding:24px}
+    .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:18px}
+    .step{color:#7d877f;font-size:11px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;margin-bottom:7px}
+    h2{font:700 22px 'Space Grotesk';letter-spacing:-.6px;margin:0}
+    .round-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#f3f5ef;color:#536858;flex:0 0 auto}
+    .dropzone{min-height:252px;border:1.5px dashed #cbd4c8;border-radius:20px;background:#f8faf5;display:flex;align-items:center;justify-content:center;text-align:center;padding:22px;transition:.18s ease;position:relative;overflow:hidden}
+    .dropzone.dragover{border-color:#5a906a;background:#eff8f1;transform:scale(.995)}
+    .dropzone.has-image{padding:12px;background:#f2f0e9}
+    .drop-inner{max-width:300px}
+    .upload-symbol{width:61px;height:61px;margin:0 auto 15px;border-radius:50%;background:#e8f1e8;display:grid;place-items:center;color:#548062}
+    .dropzone h3{margin:0 0 7px;font:700 17px 'Space Grotesk'}
+    .dropzone p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+    .dropzone .choose{margin-top:17px}
+    .preview{max-width:100%;max-height:322px;object-fit:contain;display:none;border-radius:12px}
+    .dropzone.has-image .preview{display:block}
+    .dropzone.has-image .drop-inner{display:none}
+    .remove-photo{display:none;position:absolute;right:10px;top:10px;border:0;border-radius:50%;width:35px;height:35px;background:#fffffff0;color:var(--ink);font-size:20px}
+    .dropzone.has-image .remove-photo{display:grid;place-items:center}
+    .privacy{display:flex;align-items:center;gap:7px;margin:11px 1px 22px;color:#7a827a;font-size:11px}
+    .fields{display:grid;grid-template-columns:1fr .68fr;gap:12px}
+    .field label{display:block;font-weight:700;font-size:12px;margin:0 0 7px 3px}
+    .field input{height:48px;width:100%;border:1px solid #dfe3d9;border-radius:14px;padding:0 14px;outline:none;color:var(--ink);background:white;transition:border-color .15s,box-shadow .15s}
+    .field input:focus{border-color:#6b9b75;box-shadow:0 0 0 3px #6b9b751a}
+    .field input::placeholder{color:#a1a99f}
+    .search-btn,.primary-btn{min-height:50px;border:0;border-radius:999px;background:var(--ink);color:white;padding:0 23px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform .15s,background .15s}
+    .search-btn{width:100%;margin-top:17px}
+    .search-btn:hover,.primary-btn:hover{background:#365541;transform:translateY(-1px)}
+    .search-btn:disabled{opacity:.55;cursor:wait;transform:none}
+    .side-col{display:grid;gap:18px}
+    .result-panel{padding:24px;min-height:366px}
+    .result-empty{height:260px;display:grid;place-items:center;text-align:center;color:#8a9388;padding:22px}
+    .empty-ball{width:76px;height:76px;border-radius:50%;border:1px solid #e2e4d9;background:#f7f8f1;display:grid;place-items:center;margin:0 auto 14px;color:#87938a}
+    .result-empty p{max-width:240px;font-size:13px;line-height:1.55;margin:0}
+    .status{border-radius:16px;padding:15px 16px;margin:17px 0;display:flex;gap:12px;align-items:flex-start;background:#f1f5ed}
+    .status.warning{background:#fff5e3}.status.error{background:#fff0eb}.status.neutral{background:#f1f4ef}
+    .status-mark{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#d8ead8;color:#44734d;font-weight:800;flex:0 0 auto;font-size:13px}
+    .status.warning .status-mark{background:#ffe5af;color:#90641b}.status.error .status-mark{background:#f8d4c9;color:#a14837}
+    .status strong{display:block;font-size:13px;margin:1px 0 4px}.status p{margin:0;color:#626f64;font-size:12px;line-height:1.5}
+    .ref-card{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center;background:#fbfbf8;border:1px solid #e9e9e1;border-radius:17px;padding:12px;margin-top:12px}
+    .ref-card img{width:104px;height:145px;object-fit:contain;background:#f2f2eb;border-radius:11px}
+    .ref-meta{min-width:0}.ref-name{font:700 17px 'Space Grotesk';margin:0 0 5px}.ref-set{font-size:12px;color:#778077;margin:0 0 11px}
+    .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:5px 9px;border-radius:99px;background:#eef2e9;font-size:10px;color:#526455;font-weight:700}
+    .mini-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#899289;margin:18px 0 8px}
+    .matches{display:grid;gap:8px;margin-top:12px}
+    .match-row{display:flex;align-items:center;gap:11px;border:1px solid #e9e9e1;border-radius:14px;padding:8px;cursor:pointer;background:white;text-align:left;width:100%;color:var(--ink)}
+    .match-row:hover,.match-row.selected{border-color:#79a27c;background:#f5faf4}
+    .match-row img{width:42px;height:54px;object-fit:contain;background:#f3f3ec;border-radius:7px}
+    .match-row strong{display:block;font-size:12px}.match-row small{display:block;color:#788178;font-size:10px;margin-top:3px}
+    .hint{font-size:11px;color:#7b847a;line-height:1.55;margin:12px 0 0}
+    .info-panel{padding:20px 22px;background:#eef4eb;border-color:#e1eadc;box-shadow:none}
+    .info-title{display:flex;align-items:center;gap:9px;font:700 15px 'Space Grotesk';margin-bottom:13px}
+    .check-list{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+    .check-list li{font-size:12px;color:#536257;display:flex;align-items:flex-start;gap:9px;line-height:1.45}
+    .check{width:17px;height:17px;border-radius:50%;background:#d6e8d8;color:#477452;display:grid;place-items:center;font-size:10px;font-weight:900;flex:0 0 auto;margin-top:0}
+    .disclaimer{border-top:1px solid #e8e7df;margin-top:34px;padding-top:18px;display:flex;justify-content:space-between;gap:20px;color:#879087;font-size:11px;line-height:1.5}
+    .disclaimer a{color:#55765d;text-decoration:none}.disclaimer a:hover{text-decoration:underline}
+    .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#17231e;color:white;padding:12px 18px;border-radius:99px;font-size:13px;box-shadow:var(--shadow);transition:.2s;z-index:10}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .spin{width:16px;height:16px;border:2px solid #ffffff55;border-top-color:white;border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:850px){.hero-stamp{display:none}.layout{grid-template-columns:1fr}.side-col{grid-row:2}.result-empty{height:180px}main{padding-top:38px}}
+    @media(max-width:520px){.topbar{height:64px;padding:0 18px}.top-note{font-size:11px}.brand{font-size:17px}main{padding:32px 15px 48px}.hero{margin-bottom:23px}h1{letter-spacing:-2px}.hero-copy{font-size:14px}.scan-panel,.result-panel{padding:18px;border-radius:20px}.fields{grid-template-columns:1fr}.ref-card{grid-template-columns:84px 1fr}.ref-card img{width:84px;height:120px}.disclaimer{display:block}.disclaimer span{display:block;margin-bottom:7px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Kortkollen</span></div>
+    <div class="top-note"><span class="live-dot"></span> Kortkatalog online</div>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <div class="eyebrow"><span></span> Din snabba kortkontroll</div>
+        <h1>Äkta kort eller<br><em>något att kolla?</em></h1>
+        <p class="hero-copy">Lägg in ett foto och sök kortet i den digitala kortkatalogen. Jämför bilden, namnet och kortnumret för att hitta tydliga varningssignaler.</p>
+      </div>
+      <div class="hero-stamp"><div><b>01</b>FOTO IN<br>JÄMFÖRELSE UT</div></div>
+    </section>
+
+    <div class="layout">
+      <section class="panel scan-panel" aria-labelledby="scan-title">
+        <div class="panel-head">
+          <div><div class="step">Steg 1 · Lägg till kortet</div><h2 id="scan-title">Ditt kort</h2></div>
+          <span class="round-icon" aria-hidden="true">↗</span>
+        </div>
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Välj eller dra in ett foto av Pokémonkortet">
+          <div class="drop-inner">
+            <div class="upload-symbol" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <h3>Dra in ett foto här</h3>
+            <p>Ta en tydlig bild rakt ovanifrån, eller välj ett foto från din enhet.</p>
+            <button type="button" class="primary-btn choose" id="chooseBtn">Välj foto <span aria-hidden="true">↗</span></button>
+          </div>
+          <img class="preview" id="preview" alt="Förhandsvisning av ditt Pokémonkort">
+          <button type="button" class="remove-photo" id="removePhoto" aria-label="Ta bort fotot">×</button>
+        </div>
+        <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+        <div class="privacy"><span aria-hidden="true">◉</span> Fotot stannar på din enhet. Bara sökningen går till kortkatalogen.</div>
+        <div class="fields">
+          <div class="field"><label for="cardName">Kortets namn</label><input id="cardName" type="text" placeholder="Till exempel Pikachu" autocomplete="off"></div>
+          <div class="field"><label for="cardNumber">Kortnummer <span style="font-weight:500;color:#899289">(om du ser det)</span></label><input id="cardNumber" type="text" placeholder="Till exempel 025/198" autocomplete="off"></div>
+        </div>
+        <button type="button" class="search-btn" id="searchBtn"><span>Jämför med kortkatalogen</span><span aria-hidden="true">→</span></button>
+      </section>
+
+      <div class="side-col">
+        <section class="panel result-panel" aria-live="polite" aria-labelledby="result-title">
+          <div class="panel-head">
+            <div><div class="step">Steg 2 · Jämför uppgifterna</div><h2 id="result-title">Kortkontroll</h2></div>
+            <span class="round-icon" aria-hidden="true">⌕</span>
+          </div>
+          <div id="results"><div class="result-empty"><div><div class="empty-ball" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="13" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 18h25M18 5.5v25" stroke="currentColor" stroke-width="1.5"/><circle cx="18" cy="18" r="4" fill="#f7f8f1" stroke="currentColor" stroke-width="1.5"/></svg></div><p>Sök på kortets namn för att hitta jämförelsebilder och kataloguppgifter.</p></div></div>
+        </section>
+        <section class="panel info-panel">
+          <div class="info-title"><span aria-hidden="true">✳</span> Vad kontrollerar appen?</div>
+          <ul class="check-list">
+            <li><span class="check">✓</span><span>Om namnet och kortnumret finns i den digitala katalogen.</span></li>
+            <li><span class="check">✓</span><span>En referensbild att jämföra tryck, text och detaljer med.</span></li>
+            <li><span class="check">✓</span><span>Om sökningen är exakt eller om något behöver dubbelkollas.</span></li>
+          </ul>
+          <p class="hint">Det här är en katalogjämförelse, inte AI och inte ett säkert äkthetsbevis. En träff betyder att kortuppgifterna finns i katalogen, inte att just ditt exemplar är äkta.</p>
+        </section>
+      </div>
+    </div>
+    <footer class="disclaimer"><span>Kortbilder och kortuppgifter hämtas direkt från <a href="https://tcgdex.dev" target="_blank" rel="noreferrer">TCGdex</a>. Katalogen kräver ingen API-nyckel.</span><span>För dyra eller ovanliga kort: be en kunnig kortbutik kontrollera kortet också.</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    const API = 'https://api.tcgdex.net/v2/en';
+    const dropzone = document.querySelector('#dropzone');
+    const photoInput = document.querySelector('#photoInput');
+    const preview = document.querySelector('#preview');
+    const results = document.querySelector('#results');
+    const searchBtn = document.querySelector('#searchBtn');
+    const nameInput = document.querySelector('#cardName');
+    const numberInput = document.querySelector('#cardNumber');
+    let photoUrl = '';
+    let currentMatches = [];
+    let toastTimer;
+
+    document.querySelector('#chooseBtn').addEventListener('click', event => { event.stopPropagation(); photoInput.click(); });
+    dropzone.addEventListener('click', event => { if (!event.target.closest('button')) photoInput.click(); });
+    dropzone.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); photoInput.click(); } });
+    photoInput.addEventListener('change', () => { if (photoInput.files?.[0]) showPhoto(photoInput.files[0]); });
+    document.querySelector('#removePhoto').addEventListener('click', event => { event.stopPropagation(); clearPhoto(); });
+    ['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.add('dragover'); }));
+    ['dragleave','drop'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.remove('dragover'); }));
+    dropzone.addEventListener('drop', event => { const file = [...(event.dataTransfer?.files || [])].find(item => item.type.startsWith('image/')); if (file) showPhoto(file); });
+    searchBtn.addEventListener('click', searchCards);
+    [nameInput, numberInput].forEach(input => input.addEventListener('keydown', event => { if (event.key === 'Enter') searchCards(); }));
+
+    function showPhoto(file) {
+      if (!file.type.startsWith('image/')) return toast('Välj en bildfil för att fortsätta.');
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      photoUrl = URL.createObjectURL(file);
+      preview.src = photoUrl;
+      dropzone.classList.add('has-image');
+    }
+    function clearPhoto() { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = ''; preview.removeAttribute('src'); photoInput.value = ''; dropzone.classList.remove('has-image'); }
+    function toast(message) { const el = document.querySelector('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600); }
+    function imageUrl(path, quality='low') { return path ? `${path.replace(/\/$/,'')}/${quality}.webp` : ''; }
+    function escapeHTML(value='') { return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])); }
+    function setLoading(loading) { searchBtn.disabled = loading; searchBtn.innerHTML = loading ? '<span class="spin" aria-hidden="true"></span><span>Söker i katalogen…</span>' : '<span>Jämför med kortkatalogen</span><span aria-hidden="true">→</span>'; }
+
+    async function searchCards() {
+      const name = nameInput.value.trim();
+      const number = numberInput.value.trim();
+      if (!name) { nameInput.focus(); return toast('Skriv kortets namn för att söka.'); }
+      setLoading(true);
+      results.innerHTML = '<div class="result-empty"><div><div class="empty-ball"><span class="spin" style="border-color:#bac7b8;border-top-color:#41664d"></span></div><p>Hämtar kortuppgifter direkt från TCGdex…</p></div></div>';
+      try {
+        const url = new URL(`${API}/cards`);
+        url.searchParams.set('name', name);
+        const response = await fetch(url, {headers:{Accept:'application/json'}});
+        if (!response.ok) throw new Error('Katalogen svarade inte just nu.');
+        let cards = await response.json();
+        if (!Array.isArray(cards)) cards = [];
+        if (number) {
+          const normalized = normalizeNumber(number);
+          cards = cards.filter(card => normalizeNumber(card.localId || '') === normalized || `${card.localId || ''}`.toLowerCase() === number.toLowerCase());
+        }
+        currentMatches = cards.slice(0, 8);
+        if (!currentMatches.length) { renderNoMatch(Boolean(number)); return; }
+        renderMatches(currentMatches, Boolean(number));
+      } catch (error) {
+        results.innerHTML = `<div class="status error"><span class="status-mark">!</span><div><strong>Det gick inte att nå kortkatalogen</strong><p>${escapeHTML(error.message || 'Kontrollera internetanslutningen och försök igen.')}</p></div></div><p class="hint">Sökningen kräver internet. Ditt foto skickas inte till katalogen.</p>`;
+      } finally { setLoading(false); }
+    }
+    function normalizeNumber(value) {
+      const firstPart = String(value).trim().split('/')[0].toLowerCase().replace(/\s/g, '');
+      return /^\d+$/.test(firstPart) ? firstPart.replace(/^0+(?=\d)/, '') : firstPart;
+    }
+    function renderNoMatch(hadNumber) {
+      results.innerHTML = `<div class="status warning"><span class="status-mark">?</span><div><strong>Ingen träff${hadNumber ? ' på både namn och nummer' : ''}</strong><p>Det betyder inte automatiskt att kortet är falskt. Prova det engelska kortnamnet, kontrollera stavningen eller lämna numret tomt.</p></div></div><p class="hint">Katalogen innehåller officiellt listade kort, men vissa språk, promos och varianter kan saknas.</p>`;
+    }
+    function renderMatches(cards, hadNumber) {
+      const exact = cards.length === 1;
+      const matched = cards.find(card => normalizeNumber(card.localId || '') === normalizeNumber(numberInput.value.trim())) || cards[0];
+      const summary = exact
+        ? `<div class="status"><span class="status-mark">✓</span><div><strong>Uppgifterna finns i katalogen</strong><p>En katalogträff hittades. Jämför ditt kort med referensbilden nedan — träffen bevisar inte att ditt exemplar är äkta.</p></div></div>`
+        : `<div class="status neutral"><span class="status-mark">i</span><div><strong>${cards.length} möjliga katalogträffar</strong><p>${hadNumber ? 'Välj det kort som stämmer bäst med numret och bilden.' : 'Lägg till kortnumret för att snäva in sökningen.'}</p></div></div>`;
+      const selectable = cards.length > 1 ? `<div class="mini-label">Välj rätt referenskort</div><div class="matches">${cards.map(card => `<button class="match-row${card.id===matched.id?' selected':''}" type="button" data-id="${escapeHTML(card.id)}"><img src="${escapeHTML(imageUrl(card.image))}" alt="" loading="lazy"><span><strong>${escapeHTML(card.name)}</strong><small>${escapeHTML(card.id)} · #${escapeHTML(card.localId)}</small></span></button>`).join('')}</div>` : '';
+      results.innerHTML = summary + `<div id="selectedCard">${cardDetails(matched)}</div>${selectable}<p class="hint">Katalogens referensbild är en digital jämförelsebild. Färg och glans kan se annorlunda ut på din skärm.</p>`;
+      results.querySelectorAll('.match-row').forEach(button => button.addEventListener('click', () => selectCard(button.dataset.id)));
+    }
+    function cardDetails(card) {
+      const details = [card.rarity, card.hp ? `${card.hp} HP` : '', card.category].filter(Boolean);
+      const setName = card.set?.name || card.id.split('-')[0];
+      return `<div class="ref-card"><img src="${escapeHTML(imageUrl(card.image,'high'))}" alt="Referensbild: ${escapeHTML(card.name)}" loading="lazy"><div class="ref-meta"><p class="ref-name">${escapeHTML(card.name)}</p><p class="ref-set">${escapeHTML(setName)} · kort #${escapeHTML(card.localId)}</p><div class="chips">${details.map(item=>`<span class="chip">${escapeHTML(item)}</span>`).join('')}</div></div></div>`;
+    }
+    async function selectCard(id) {
+      const card = currentMatches.find(item => item.id === id);
+      if (!card) return;
+      results.querySelectorAll('.match-row').forEach(button => button.classList.toggle('selected', button.dataset.id === id));
+      const holder = document.querySelector('#selectedCard');
+      if (holder) holder.innerHTML = cardDetails(card);
+      try {
+        const response = await fetch(`${API}/cards/${encodeURIComponent(id)}`, {headers:{Accept:'application/json'}});
+        if (!response.ok) return;
+        const full = await response.json();
+        const setName = full.set?.name || card.id.split('-')[0];
+        const details = [full.rarity, full.hp ? `${full.hp} HP` : '', full.category].filter(Boolean);
+        const target = document.querySelector('#selectedCard .ref-card');
+        if (target) target.innerHTML = `<img src="${escapeHTML(imageUrl(full.image,'high'))}" alt="Referensbild: ${escapeHTML(full.name)}" loading="lazy"><div class="ref-meta"><p class="ref-name">${escapeHTML(full.name)}</p><p class="ref-set">${escapeHTML(setName)} · kort #${escapeHTML(full.localId)}</p><div class="chips">${details.map(item=>`<span class="chip">${escapeHTML(item)}</span>`).join('')}</div></div>`;
+      } catch { /* Den första sökträffen fungerar även om detaljanropet misslyckas. */ }
+    }
+  </script>
+</body>
+</html>
